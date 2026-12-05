@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data:">
+<title>Maveric Pulse</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17202a;--soft:#6b7785;--line:#e3e8ee;--brand:#0f766e;--brand2:#e6f4f2;--warn:#b45309;--bad:#b91c1c;--nav:#0f2a2e}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;overflow:hidden}
+nav{width:216px;background:var(--nav);color:#cfe3e1;display:flex;flex-direction:column;padding:20px 12px;gap:4px;flex:none}
+.logo{font-size:17px;font-weight:700;color:#fff;padding:0 10px}
+.logo small{display:block;font-size:12px;font-weight:400;color:#8fb3b0;margin-bottom:18px}
+nav button{all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-weight:500}
+nav button:hover{background:#ffffff14}
+nav button.on{background:var(--brand);color:#fff}
+nav button:focus-visible{outline:2px solid #7dd3c8}
+nav p{margin-top:auto;font-size:12px;color:#8fb3b0;padding:0 10px}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;align-items:center;gap:10px;padding:18px 24px 12px}
+header h1{font-size:21px;margin-right:auto}
+button.b{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;font:inherit;font-weight:500;cursor:pointer}
+button.b:hover{border-color:#b8c4cf}
+button.b:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.primary:hover{filter:brightness(1.08)}
+button.danger{color:var(--bad)}
+.view{flex:1;min-height:0;padding:0 24px 20px;overflow:auto}
+.planner{display:grid;grid-template-columns:270px minmax(0,1fr) 300px;gap:16px;height:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.list{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.post{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit;flex:none}
+.post.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.post b{display:block}
+.post .row{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:12px}
+.post .snip{color:var(--soft);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;background:#eef1f4;color:var(--soft)}
+.chip.Ready{background:var(--brand2);color:var(--brand)}
+.chip.Posted{background:#e8f5e9;color:#2e7d32}
+.chip.late{background:#fdecea;color:var(--bad)}
+.editor{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.editor .body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.editor .foot{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.editor .body>*{flex:none}
+.editor .body textarea{flex:1 0 140px}
+.fields label{flex:1;min-width:104px}
+.fields input,.fields select{width:100%}
+.fields{display:flex;gap:10px;flex-wrap:wrap}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--soft)}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500;font-size:13px}
+input,select,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font-weight:400}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--brand)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:-1px}
+textarea{resize:vertical;min-height:140px;font-size:15px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.media{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--soft);font-size:12px}
+.warn{background:#fff7e6;border:1px solid #f5d48a;color:var(--warn);border-radius:8px;padding:10px 12px;font-size:13px}
+.phone{background:#e9e2d8;border-radius:12px;padding:14px;overflow:auto}
+.bubble{background:#fff;border-radius:10px;padding:8px 10px;box-shadow:0 1px 2px #0002;white-space:pre-wrap;word-wrap:break-word}
+.bubble img{display:block;width:100%;border-radius:6px;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-content:start}
+.item{padding:0;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.item:hover{border-color:var(--brand)}
+.thumb{height:130px;background:#eef1f4;display:flex;align-items:center;justify-content:center;color:var(--soft);font-weight:600}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.item div.text{padding:10px 12px}
+.item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filters button{border-radius:99px;padding:5px 12px}
+.empty{color:var(--soft);padding:30px;text-align:center}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--soft)}
+tbody tr:hover{background:var(--bg)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip.Agreed{background:var(--brand2);color:var(--brand)}
+.chip.blocked{background:#fdecea;color:var(--bad)}
+.logbox{background:var(--bg);border-radius:8px;padding:10px;max-height:220px;overflow:auto;font:12px Consolas,monospace;white-space:pre-wrap}
+.form{max-width:640px;display:flex;flex-direction:column;gap:14px}
+.shade{position:fixed;inset:0;background:#0f2a2e80;display:flex;align-items:center;justify-content:center;padding:24px;z-index:5}
+.modal{width:560px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.pick{border:1px solid var(--line);border-radius:8px;max-height:230px;overflow:auto;padding:4px}
+.pick label{padding:7px 8px;border-radius:6px}
+.pick label:hover{background:var(--bg)}
+#toast{position:fixed;bottom:20px;right:20px;max-width:420px;background:var(--ink);color:#fff;border-radius:10px;padding:12px 16px;white-space:pre-wrap;z-index:9;display:none}
+#toast.bad{background:var(--bad)}
+@media (max-width:1180px){.planner{grid-template-columns:240px minmax(0,1fr)}.phone{display:none}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">Maveric Pulse<small>Maveric Infotech</small></div>
+  <button data-view="planner">Planner</button>
+  <button data-view="contacts">Contacts</button>
+  <button data-view="library">Library</button>
+  <button data-view="settings">Settings</button>
+  <p>Nothing is sent until you press Send in WhatsApp.</p>
+</nav>
+<main><header id="head"></header><div class="view" id="view"></div></main>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+let S, view = "planner", post = null, clean = "", filter = "All", popup = null;
+const snoozed = {}, $ = id => document.getElementById(id);
+
+// All text goes in through textContent, so library and AI text can never run as HTML.
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k in node) node[k] = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...kids.filter(k => k !== null && k !== false));
+  return node;
+}
+const button = (text, onclick, cls = "") => el("button", {type: "button", className: "b " + cls, onclick}, text);
+const field = (text, input) => el("label", {}, text, input);
+const select = (values, value) => {
+  const s = el("select", {}, ...values.map(v => el("option", {value: v}, v)));
+  s.value = value;
+  return s;
+};
+
+let toastTimer;
+function toast(text, bad) {
+  const t = $("toast");
+  t.textContent = text;
+  t.className = bad ? "bad" : "";
+  t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = "none", bad ? 12000 : 4500);
+}
+async function call(name, ...args) {
+  const r = await window.pywebview.api[name](...args);
+  if (!r.ok) { toast(r.error, true); return null; }
+  return r;
+}
+async function reload() { S = await call("state"); }
+
+// ---------- planner ----------
+const blank = () => ({id: null, date: S.tomorrow, time: S.settings.time, category: S.choices.categories[0],
+  text: "", referral: false, image: "", media_name: "", items: [], status: "Draft", warnings: []});
+const snapshot = p => JSON.stringify([p.date, p.time, p.category, p.text, p.referral, p.image]);
+const dirty = () => post && snapshot(post) !== clean;
+const mayDiscard = () => !dirty() || confirm("Discard the changes to this post?");
+function open(p) {
+  post = p ? {...p, items: [...(p.items || [])], warnings: []} : blank();
+  clean = snapshot(post);
+  render();
+}
+const day = d => new Date(d + "T00:00").toLocaleDateString("en-GB", {weekday: "short", day: "2-digit", month: "short"});
+const longDay = d => new Date(d + "T00:00").toLocaleDateString("en-GB", {day: "2-digit", month: "short", year: "numeric"});
+
+async function save(status) {
+  const r = await call("save_post", post, status);
+  if (!r) return false;
+  await reload();
+  delete snoozed[r.id];
+  open(S.posts.find(p => p.id === r.id));
+  return true;
+}
+async function toWhatsApp(btn) {
+  btn.disabled = true;
+  btn.textContent = "Opening WhatsApp Web...";
+  toast("Opening WhatsApp Web. The first time, scan the QR code with your phone.");
+  const r = await call("send_to_whatsapp", post);
+  btn.disabled = false;
+  btn.textContent = "Put into WhatsApp";
+  if (r) toast("Ready in WhatsApp. Check it there, press Send, then click 'Mark as posted'.");
+}
+
+// WhatsApp's *bold* and _italic_
+function formatted(text) {
+  return text.split(/(\*[^*\n]+\*|\b_[^_\n]+_\b)/).map(part =>
+    /^\*.+\*$/.test(part) ? el("strong", {}, part.slice(1, -1)) :
+    /^_.+_$/.test(part) ? el("em", {}, part.slice(1, -1)) : part);
+}
+function preview() {
+  const box = $("bubble");
+  if (!box) return;
+  const note = S.settings.disclosure.trim();
+  let text = post.text.trim();
+  if (post.referral && note && !text.includes(note)) text += "\n\n" + note;
+  box.querySelectorAll("span").forEach(n => n.remove());
+  box.append(el("span", {}, ...formatted(text || "Your post will look like this.")));
+}
+async function previewImage() {
+  const box = $("bubble"), path = post.image;
+  if (!path) return;
+  const r = await call("thumbnail", path, 600);
+  if (r && r.url && box.isConnected) box.prepend(el("img", {src: r.url, alt: "Attached image"}));
+}
+
+function plannerView() {
+  const list = el("div", {className: "list"});
+  for (const p of S.posts) {
+    const late = p.overdue ? "late" : p.status;
+    list.append(el("button", {type: "button", className: "post" + (p.id === post.id ? " on" : ""),
+        onclick: () => { if (p.id !== post.id && mayDiscard()) open(p); }},
+      el("div", {className: "row"}, `${day(p.date)}, ${p.time}`,
+        el("span", {className: "chip " + late}, p.overdue ? "Overdue" : p.status)),
+      el("b", {}, p.category),
+      el("div", {className: "snip"}, p.text.replace(/\s+/g, " ") || "Empty")));
+  }
+  if (!S.posts.length) list.append(el("div", {className: "empty"}, "No posts yet. Click 'Fill next 7 days'."));
+
+  const on = (key, input, event = "input", prop = "value") => {
+    input.addEventListener(event, () => { post[key] = input[prop]; preview(); });
+    return input;
+  };
+  const text = on("text", el("textarea", {id: "text", value: post.text, placeholder: "Write the post, or use 'Write with AI'."}));
+  const referral = on("referral", el("input", {type: "checkbox", checked: post.referral}), "change", "checked");
+  const wa = button("Put into WhatsApp", () => toWhatsApp(wa), "primary");
+  const editor = el("div", {className: "card editor"}, el("div", {className: "body"},
+    el("div", {className: "fields"},
+      field("Date", on("date", el("input", {type: "date", value: post.date}), "change")),
+      field("Time", on("time", el("input", {type: "time", value: post.time}), "change")),
+      field("Type", on("category", select(S.choices.categories, post.category), "change"))),
+    post.warnings.length ? el("div", {className: "warn"}, el("b", {}, "Check before posting"),
+      ...post.warnings.map(w => el("div", {}, w))) : null,
+    el("div", {className: "actions"}, button("Write with AI", aiModal)),
+    text,
+    el("label", {className: "check"}, referral, "Contains a referral link (adds the disclosure line)"),
+    el("div", {className: "media"},
+      button("Attach image or video", async () => {
+        const r = await call("choose_media");
+        if (r && r.path) { post.image = r.path; post.media_name = r.name; render(); }
+      }),
+      post.image ? button("Show file", () => call("show_file", post.image)) : null,
+      post.image ? button("Remove", () => { post.image = post.media_name = ""; render(); }) : null,
+      el("span", {className: "muted"}, post.media_name))),
+    el("div", {className: "foot"},
+    el("div", {className: "actions"}, wa,
+      button("Copy text", async () => { if (await call("copy_post", post)) toast("Copied."); }),
+      button("Mark as posted", async () => {
+        if (!post.id) return toast("Save the post first.", true);
+        if (await save("Posted")) toast("Marked as posted.");
+      })),
+    el("div", {className: "actions"},
+      button("Save draft", async () => { if (await save("Draft")) toast("Draft saved."); }),
+      button("Schedule reminder", async () => {
+        if (await save("Ready")) toast("Scheduled. Keep the app open to be reminded.");
+      }),
+      post.id ? button("Delete", async () => {
+        if (!confirm("Delete this post?")) return;
+        if (await call("delete_post", post.id)) { await reload(); open(null); }
+      }, "danger") : null)));
+
+  const phone = el("div", {className: "phone"}, el("div", {className: "bubble", id: "bubble"}));
+  return el("div", {className: "planner"}, list, editor, phone);
+}
+
+// ---------- pop-up windows ----------
+function modal(title, ...kids) {
+  const shade = el("div", {className: "shade"},
+    el("div", {className: "card modal", role: "dialog", "aria-label": title}, el("h2", {}, title), ...kids));
+  document.body.append(shade);
+  return shade;
+}
+
+function aiModal() {
+  const target = post;
+  const usable = S.items.filter(i => !i.expired && i.kind !== "Business info");
+  const boxes = usable.map(i => el("input", {type: "checkbox", value: i.id, checked: (target.items || []).includes(i.id)}));
+  const category = select(S.choices.categories, target.category);
+  const language = select(S.choices.languages, S.settings.language);
+  const brief = el("input", {placeholder: "For example: festival offer, friendly tone"});
+  const go = button("Write the draft", async () => {
+    if (target.text.trim() && !confirm("Replace the text of this post with the AI draft?")) return;
+    go.disabled = true;
+    go.textContent = `${S.settings.provider} is writing...`;
+    const r = await call("write_draft", boxes.filter(b => b.checked).map(b => b.value),
+                         category.value, language.value, brief.value);
+    go.disabled = false;
+    go.textContent = "Write the draft";
+    if (!r || !shade.isConnected || post !== target) return;
+    Object.assign(post, {category: category.value, text: r.text, items: r.items, referral: r.referral,
+      warnings: r.warnings}, r.image ? {image: r.image, media_name: r.media_name} : {});
+    shade.remove();
+    render();
+    toast("AI draft. Read it, check every price, code and link, then save.");
+  }, "primary");
+  const shade = modal("Write with AI",
+    el("div", {className: "muted"}, `The chosen text and up to ${S.choices.max_images} images are sent to ${S.settings.provider}. Business info is always included.`),
+    el("div", {className: "pick"}, ...(usable.length ? usable.map((i, n) =>
+      el("label", {className: "check"}, boxes[n], el("span", {}, i.title), el("span", {className: "muted"}, i.kind)))
+      : [el("div", {className: "empty"}, "Your library is empty. Add flyers, offers and codes there.")])),
+    el("div", {className: "fields"}, field("Type of post", category), field("Language", language)),
+    field("What should it say? (optional)", brief),
+    el("div", {className: "actions"}, go, button("Cancel", () => shade.remove())));
+}
+
+// ---------- library ----------
+function itemModal(source) {
+  const item = {id: null, kind: "Offer", title: "", details: "", link: "", code: "", expires: "", file: "",
+                referral: false, ...source};
+  const inputs = {
+    kind: select(S.choices.kinds, item.kind),
+    title: el("input", {value: item.title}),
+    code: el("input", {value: item.code}),
+    link: el("input", {value: item.link, placeholder: "https://"}),
+    expires: el("input", {type: "date", value: item.expires}),
+    details: el("textarea", {value: item.details, style: "min-height:90px"}),
+  };
+  const referral = el("input", {type: "checkbox", checked: item.referral});
+  const file = el("span", {className: "muted"}, item.file);
+  const shade = modal(item.id ? "Edit item" : "New item",
+    field("Kind", inputs.kind), field("Title", inputs.title),
+    el("div", {className: "fields"}, field("Offer or referral code", inputs.code), field("Valid till", inputs.expires)),
+    field("Link", inputs.link), field("Details", inputs.details),
+    el("label", {className: "check"}, referral, "Referral (I may earn from it)"),
+    el("div", {className: "media"}, button("Attach file", async () => {
+        const r = await call("attach_file");
+        if (r && r.file) { item.file = file.textContent = r.file; }
+      }),
+      item.id && item.file ? button("Show file", async () => {
+        const r = await call("item_path", item.id);
+        if (r) call("show_file", r.path);
+      }) : null, file),
+    el("div", {className: "actions"},
+      button("Save item", async () => {
+        const data = {id: item.id, file: item.file, referral: referral.checked};
+        for (const [k, input] of Object.entries(inputs)) data[k] = input.value;
+        if (!await call("save_item", data)) return;
+        shade.remove(); await reload(); render();
+      }, "primary"),
+      button("Cancel", () => shade.remove()),
+      item.id ? button("Delete", async () => {
+        if (!confirm(`Delete '${item.title}' from the library?`)) return;
+        if (await call("delete_item", item.id)) { shade.remove(); await reload(); render(); }
+      }, "danger") : null));
+}
+
+function libraryView() {
+  const shown = S.items.filter(i => filter === "All" || i.kind === filter);
+  const cards = shown.map(i => {
+    const thumb = el("div", {className: "thumb"}, i.code || i.kind);
+    if (i.file) call("item_thumbnail", i.id).then(r => {
+      if (r && r.url) thumb.replaceChildren(el("img", {src: r.url, alt: i.title}));
+    });
+    return el("button", {type: "button", className: "card item", onclick: () => itemModal(i)}, thumb,
+      el("div", {className: "text"}, el("b", {}, i.title),
+        el("span", {className: "chip" + (i.expired ? " late" : "")}, i.expired ? "Expired" : i.kind),
+        i.expires && !i.expired ? el("span", {className: "muted"}, ` till ${longDay(i.expires)}`) : null));
+  });
+  return el("div", {},
+    el("div", {className: "filters"}, ...["All", ...S.choices.kinds].map(k =>
+      button(k, () => { filter = k; render(); }, k === filter ? "primary" : ""))),
+    cards.length ? el("div", {className: "grid"}, ...cards)
+      : el("div", {className: "empty"}, "Nothing here yet. Add your flyers, offers, codes, links and business details."));
+}
+
+// ---------- contacts ----------
+const ROWS = 200;
+const picked = new Set();
+const find = {text: "", status: "All", tag: "All"};
+const statuses = ["New", "Agreed", "Do not contact"];
+const chip = s => el("span", {className: "chip " + (s === "Do not contact" ? "blocked" : s)}, s);
+
+function matching() {
+  const q = find.text.toLowerCase();
+  return S.contacts.filter(c => (find.status === "All" || c.status === find.status) &&
+    (find.tag === "All" || c.tag === find.tag) && (!q || (c.name + " " + c.number).toLowerCase().includes(q)));
+}
+const chosen = () => S.contacts.filter(c => picked.has(c.id));
+async function refresh() { await reload(); render(); }
+
+function contactModal(source) {
+  const c = {id: null, name: "", number: "", tag: "", status: "New", ...source};
+  const name = el("input", {value: c.name}), number = el("input", {value: c.number});
+  const tag = el("input", {value: c.tag}), status = select(statuses, c.status);
+  const shade = modal(c.id ? "Edit contact" : "New contact",
+    field("Name", name), field("Mobile number", number), field("List", tag), field("Status", status),
+    el("div", {className: "actions"},
+      button("Save contact", async () => {
+        if (!await call("save_contact", {id: c.id, name: name.value, number: number.value,
+                                         tag: tag.value, status: status.value})) return;
+        shade.remove(); refresh();
+      }, "primary"),
+      button("Cancel", () => shade.remove())));
+}
+
+function importModal() {
+  const tag = el("input", {placeholder: "For example: Clients"});
+  const agreed = el("input", {type: "checkbox"});
+  const shade = modal("Import contacts",
+    el("div", {className: "muted"}, "Excel, CSV, text or phone (.vcf) file."),
+    field("Name this list (optional)", tag),
+    el("label", {className: "check"}, agreed, "These people have already agreed to join the group and channel"),
+    el("div", {className: "actions"},
+      button("Choose file", async () => {
+        const r = await call("import_contacts", tag.value, agreed.checked);
+        if (!r || r.cancelled) return;
+        shade.remove(); await refresh();
+        const summary = `Added ${r.added}. Already listed: ${r.known}. Skipped (no valid mobile number): ${r.rejected}.`;
+        if (!r.skipped.length) return toast(summary);
+        const report = modal("Import finished", el("div", {}, summary),
+          el("div", {className: "logbox"}, r.skipped.join("\n")),
+          el("div", {className: "actions"}, button("Close", () => report.remove(), "primary")));
+      }, "primary"),
+      button("Cancel", () => shade.remove())));
+}
+
+// one person at a time: the app opens the chat with the message, you press Send in WhatsApp
+function inviteModal() {
+  const queue = (picked.size ? chosen() : matching()).filter(c => c.status !== "Do not contact" && !c.invited_on);
+  if (!queue.length) return toast("Nobody here is waiting for an invite.", true);
+  let at = 0, done = S.invited_today;
+  const who = el("b"), count = el("div", {className: "muted"});
+  const text = el("textarea", {style: "min-height:170px", "aria-label": "Invite message"});
+  const over = el("div", {className: "warn"},
+    `You have sent ${S.limits.invite} or more invites today. Sending many in a day can get the number banned. Continue tomorrow.`);
+  async function show() {
+    if (at >= queue.length) { shade.remove(); await refresh(); return toast("That was the last one."); }
+    const c = queue[at];
+    who.textContent = `${c.name || "No name"}  +${c.number}`;
+    count.textContent = `${at + 1} of ${queue.length}. Invited today: ${done}.`;
+    over.style.display = done >= S.limits.invite ? "" : "none";
+    const r = await call("invite_text", c.id);
+    text.value = r ? r.text : "";
+  }
+  const shade = modal("Invite people", who, count, over, text,
+    el("div", {className: "muted"}, "1. Open the chat. 2. Press Send in WhatsApp. 3. Come back and click 'Sent, next'."),
+    el("div", {className: "actions"},
+      button("Open chat", () => call("open_invite", queue[at].id, text.value), "primary"),
+      button("Sent, next", async () => {
+        if (!await call("mark_invited", queue[at].id)) return;
+        done++; at++; show();
+      }),
+      button("Skip", () => { at++; show(); }),
+      button("Do not contact", async () => {
+        if (!await call("set_status", [queue[at].id], "Do not contact")) return;
+        at++; show();
+      }, "danger"),
+      button("Close", () => { shade.remove(); refresh(); })));
+  show();
+}
+
+function groupModal() {
+  const people = chosen(), agreed = people.filter(c => c.status === "Agreed");
+  const ids = agreed.map(c => c.id);
+  const group = el("input", {placeholder: "Exact group name. It is created if it does not exist."});
+  const split = el("input", {type: "checkbox"});
+  const size = el("input", {type: "number", min: 2, max: 1023, value: 1000});
+  const limit = el("input", {type: "number", min: 1, max: S.limits.add, value: S.limits.add});
+  const trial = el("input", {type: "checkbox", checked: true});
+  const log = el("div", {className: "logbox"});
+  log.style.display = "none";
+  const sizeField = field("People per group", size);
+  sizeField.style.display = "none";
+  const names = [...new Set(S.contacts.map(c => c.group).filter(Boolean))];
+  const known = el("datalist", {id: "groups"}, ...names.map(n => el("option", {value: n})));
+  const target = el("input", {placeholder: "Exact name of one group"});
+  target.setAttribute("list", "groups");
+  const suggest = () => {
+    const name = group.value.trim();
+    target.value = name && split.checked ? name + " 1" : name;
+  };
+  group.addEventListener("input", suggest);
+  split.addEventListener("change", () => { sizeField.style.display = split.checked ? "" : "none"; suggest(); });
+  let timer;
+  async function poll() {
+    clearTimeout(timer);
+    const r = await call("job_status");
+    if (!r) return;
+    log.style.display = r.log.length ? "" : "none";
+    log.textContent = r.log.join("\n");
+    log.scrollTop = log.scrollHeight;
+    start.disabled = r.running;
+    stop.disabled = !r.running;
+    if (r.running && shade.isConnected) timer = setTimeout(poll, 1000);
+  }
+  const start = button("Start", async () => {
+    const args = [ids, group.value, trial.checked, split.checked, size.value, limit.value];
+    const plan = await call("plan_add", ...args);
+    if (!plan) return;
+    const summary = plan.groups.map(g => `${g.name}: ${g.count} people`).join("\n");
+    if (!trial.checked && !confirm(`Add in this run:\n\n${summary}`)) return;
+    const r = await call("add_to_group", ...args);
+    if (!r) return;
+    if (r.later) toast(`${r.trying} now. ${r.later} are left for a later run.`);
+    poll();
+  }, "primary");
+  const stop = button("Stop", () => call("stop_job"));
+  stop.disabled = true;
+  const shade = modal("Add to a WhatsApp group",
+    el("div", {}, `${agreed.length} of ${people.length} chosen people are marked 'Agreed'. Only they are added.`),
+    el("div", {className: "warn"}, `Up to ${S.limits.add} people a day (${S.added_today} added today). Group members see each other's numbers. WhatsApp does not allow automated adding, so the number can still be banned.`),
+    field("Group name", group),
+    el("label", {className: "check"}, split, "Split into numbered groups (Name 1, Name 2...)"),
+    el("div", {className: "fields"}, sizeField, field("Most in this run", limit)),
+    el("label", {className: "check"}, trial, "Trial run: search the numbers but add nobody"),
+    log,
+    el("div", {className: "actions"}, start, stop,
+      button("Open reports folder", () => call("open_folder"))),
+    field("Then send the channel link to a group", target), known,
+    el("div", {className: "actions"},
+      button("Put channel invite into this group", async () => {
+        if (await call("invite_to_group", target.value)) toast("The invite is in the group's message box. Check it and press Send.");
+      }),
+      button("Close", () => { clearTimeout(timer); shade.remove(); refresh(); })));
+  poll();
+}
+
+// the phone knows a number better once it is in its contacts
+function phoneModal() {
+  const prefix = el("input", {placeholder: "For example: MI (optional)"});
+  const shade = modal("Save for phone",
+    el("div", {className: "muted"}, `Saves ${picked.size} people as a .vcf file. Import it on your phone so WhatsApp can find them.`),
+    field("Put this before every name", prefix),
+    el("div", {className: "actions"},
+      button("Save file", async () => {
+        const r = await call("save_phone_contacts", [...picked], prefix.value);
+        if (!r || r.cancelled) return;
+        shade.remove();
+        toast(`Saved ${r.saved} contacts. Import the file on the phone.`);
+      }, "primary"),
+      button("Cancel", () => shade.remove())));
+}
+
+function contactsView() {
+  const body = el("tbody"), summary = el("span", {className: "muted"});
+  const all = el("input", {type: "checkbox", "aria-label": "Select all matching"});
+  function draw() {
+    const rows = matching();
+    summary.textContent = `${rows.length} of ${S.contacts.length} match. ${picked.size} selected.` +
+      (rows.length > ROWS ? ` The table lists the first ${ROWS}; the top box selects all matching.` : "");
+    all.checked = rows.length > 0 && rows.every(c => picked.has(c.id));
+    body.replaceChildren(...rows.slice(0, ROWS).map(c => {
+      const box = el("input", {type: "checkbox", checked: picked.has(c.id), "aria-label": "Select " + (c.name || c.number)});
+      box.addEventListener("change", () => { box.checked ? picked.add(c.id) : picked.delete(c.id); draw(); });
+      return el("tr", {}, el("td", {}, box), el("td", {}, c.name || "No name"), el("td", {}, "+" + c.number),
+        el("td", {}, c.tag), el("td", {}, chip(c.status)), el("td", {}, c.invited_on ? longDay(c.invited_on) : ""),
+        el("td", {}, c.group), el("td", {}, button("Edit", () => contactModal(c))));
+    }));
+  }
+  all.addEventListener("change", () => {
+    for (const c of matching()) all.checked ? picked.add(c.id) : picked.delete(c.id);
+    draw();
+  });
+  const search = el("input", {placeholder: "Search name or number", value: find.text, "aria-label": "Search"});
+  search.addEventListener("input", () => { find.text = search.value; draw(); });
+  const tags = ["All", ...new Set(S.contacts.map(c => c.tag).filter(Boolean))];
+  if (!tags.includes(find.tag)) find.tag = "All";
+  const status = select(["All", ...statuses], find.status), tag = select(tags, find.tag);
+  status.setAttribute("aria-label", "Status filter");
+  tag.setAttribute("aria-label", "List filter");
+  status.addEventListener("change", () => { find.status = status.value; draw(); });
+  tag.addEventListener("change", () => { find.tag = tag.value; draw(); });
+
+  const needPick = then => () => picked.size ? then() : toast("Select some contacts first.", true);
+  const setAll = (value, question) => needPick(async () => {
+    if (question && !confirm(question)) return;
+    const r = await call("set_status", [...picked], value);
+    if (r) { await refresh(); toast(`${r.changed} marked '${value}'.`); }
+  });
+  draw();
+  return el("div", {},
+    el("div", {className: "bar"}, search, status, tag, summary),
+    el("div", {className: "bar"},
+      button("Add to group", needPick(groupModal), "primary"),
+      button("Invite one by one", inviteModal),
+      button("Save for phone (.vcf)", needPick(phoneModal)),
+      button("Mark agreed", setAll("Agreed", "Mark them as agreed? Only do this for people who said yes.")),
+      button("Do not contact", setAll("Do not contact")),
+      button("Delete", needPick(async () => {
+        if (!confirm(`Delete ${picked.size} contacts from this app?`)) return;
+        if (await call("delete_contacts", [...picked])) { picked.clear(); refresh(); }
+      }), "danger")),
+    S.contacts.length
+      ? el("div", {className: "card", style: "padding:0"}, el("table", {},
+          el("thead", {}, el("tr", {}, el("th", {}, all),
+            ...["Name", "Number", "List", "Status", "Invited", "Group", ""].map(t => el("th", {}, t)))), body))
+      : el("div", {className: "empty"}, "No contacts yet. Click 'Import contacts'."));
+}
+
+// ---------- settings ----------
+function settingsView() {
+  const v = S.settings, c = S.choices;
+  const inputs = {
+    channel_name: el("input", {value: v.channel_name}),
+    channel_link: el("input", {value: v.channel_link, placeholder: "https://whatsapp.com/channel/..."}),
+    invite: el("textarea", {value: v.invite, style: "min-height:130px"}),
+    disclosure: el("input", {value: v.disclosure}),
+    time: el("input", {type: "time", value: v.time}),
+    language: select(c.languages, v.language),
+    provider: select(c.providers, v.provider),
+    claude_model: select(c.claude_models, v.claude_model),
+    gemini_model: select(c.gemini_models, v.gemini_model),
+  };
+  const secret = name => el("input", {type: "password", autocomplete: "off",
+    placeholder: S.has_key[name] ? "Saved. Leave blank to keep it." : "Not set"});
+  const claude = secret("Claude"), gemini = secret("Gemini");
+  const labels = {channel_name: "Channel name (exactly as in WhatsApp)", channel_link: "Channel link",
+    invite: "Invite message ({name} and {link} are filled in)", disclosure: "Referral disclosure line", time: "Usual posting time", language: "Usual language",
+    provider: "Write drafts with", claude_model: "Claude model", gemini_model: "Gemini model"};
+  return el("div", {className: "card form"},
+    ...Object.entries(inputs).map(([k, input]) => field(labels[k], input)),
+    field("Claude API key", claude), field("Gemini API key", gemini),
+    el("div", {className: "muted"}, "Keys are stored encrypted for your Windows account. On Gemini's free tier Google may use and review what you send."),
+    el("div", {className: "actions"},
+      button("Save settings", async () => {
+        const values = {};
+        for (const [k, input] of Object.entries(inputs)) values[k] = input.value;
+        if (!await call("save_settings", values, {Claude: claude.value, Gemini: gemini.value})) return;
+        await reload(); render(); toast("Settings saved.");
+      }, "primary"),
+      button("Remove saved keys", async () => {
+        if (confirm("Remove the saved API keys from this PC?") && await call("forget_keys")) { await reload(); render(); }
+      }, "danger")));
+}
+
+// ---------- shell ----------
+function render() {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  const titles = {planner: "Planner", contacts: "Contacts", library: "Library", settings: "Settings"};
+  const head = [el("h1", {}, titles[view])];
+  if (view === "planner") head.push(
+    button("Copy invite message", async () => {
+      const r = await call("copy_invite");
+      if (r) toast(r.has_link ? "Invite copied. Replace [Name] before sending." : "Invite copied. Add your channel link in Settings.");
+    }),
+    button("New post", () => { if (mayDiscard()) open(null); }),
+    button("Fill next 7 days", async () => {
+      const r = await call("fill_week");
+      if (!r) return;
+      await reload(); render();
+      toast(r.added ? `Added ${r.added} drafts.` : "The next 7 days are already planned.");
+    }, "primary"));
+  if (view === "contacts") head.push(
+    button("Log in to WhatsApp", async e => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      toast("Opening WhatsApp Web. Scan the QR code with your phone if asked.");
+      if (await call("whatsapp_login")) toast("WhatsApp is logged in.");
+      b.disabled = false;
+    }),
+    button("Open reports folder", () => call("open_folder")),
+    button("Export", async () => { const r = await call("export_contacts"); if (r && !r.cancelled) toast("Exported."); }),
+    button("New contact", () => contactModal()),
+    button("Import contacts", importModal, "primary"));
+  if (view === "library") head.push(
+    button("Add images or videos", async () => {
+      const r = await call("add_files");
+      if (r && r.added) { await reload(); render(); toast(`Added ${r.added} files.`); }
+    }),
+    button("New offer, code or link", () => itemModal(), "primary"));
+  $("head").replaceChildren(...head);
+
+  const scroll = document.querySelector(".list")?.scrollTop || 0;
+  const views = {planner: plannerView, contacts: contactsView, library: libraryView, settings: settingsView};
+  $("view").replaceChildren(views[view]());
+  if (view === "planner") {
+    document.querySelector(".list").scrollTop = scroll;
+    preview();
+    previewImage();
+  }
+}
+
+async function remind() {
+  if (popup && popup.isConnected) return;
+  const r = await call("due");
+  const p = r && r.posts.find(x => (snoozed[x.id] || 0) <= Date.now());
+  if (!p) return;
+  const later = () => { snoozed[p.id] = Date.now() + 600000; popup.remove(); };
+  popup = modal("Time to post",
+    el("div", {}, `${p.category} for ${day(p.date)}, ${p.time}`),
+    el("div", {className: "warn"}, p.text.slice(0, 220)),
+    el("div", {className: "actions"},
+      button("Open the post", () => {
+        later();
+        if (mayDiscard()) { view = "planner"; open(S.posts.find(x => x.id === p.id)); }
+      }, "primary"),
+      button("Remind in 10 minutes", later)));
+  call("attention");
+}
+
+async function start() {
+  await reload();
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    view = b.dataset.view;
+    render();
+  });
+  open(null);
+  setTimeout(remind, 1500);
+  setInterval(remind, 30000);
+}
+window.addEventListener("pywebviewready", start);
+</script>
+</body>
+</html>

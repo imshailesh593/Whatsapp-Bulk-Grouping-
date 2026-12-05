@@ -1,19 +1,20 @@
-; WhatsApp Group Adder installer (Inno Setup 6). Build with build_installer.ps1
-#define AppName "WhatsApp Group Adder"
+; Maveric Pulse installer (Inno Setup 6). Build with build_installer.ps1
+#define AppName "Maveric Pulse"
 #ifndef AppVer
   #define AppVer "1.0.0"
 #endif
-#define AppExe "WhatsAppGroupAdder.exe"
+#define AppExe "MavericPulse.exe"
 
 [Setup]
-AppId={{C4E9A1D7-52B8-4F36-9C0E-8A7D2B61F4A9}
+AppId={{7B2F9C14-6E0A-4D83-A5B9-1C8E4F2D9A63}
 AppName={#AppName}
 AppVersion={#AppVer}
+AppPublisher=Maveric Infotech
 DefaultDirName={autopf}\{#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=dist
-OutputBaseFilename=WhatsAppGroupAdder_Setup_{#AppVer}
+OutputBaseFilename=MavericPulse_Setup_{#AppVer}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -54,10 +55,10 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  { never delete anything in a silent uninstall; reports in Documents are always kept }
+  { never delete anything in a silent uninstall; data in Documents is always kept }
   if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
     if MsgBox('Also remove the saved WhatsApp login from this computer?' + #13#10 +
-              '(Recommended if other people use it. Reports in Documents are kept.)',
+              '(Recommended if other people use it. Your posts and contacts in Documents are kept.)',
               mbConfirmation, MB_YESNO) = IDYES then
-      DelTree(ExpandConstant('{localappdata}\WhatsAppGroupAdder'), True, True, True);
+      DelTree(ExpandConstant('{localappdata}\MavericPulse'), True, True, True);
 end;

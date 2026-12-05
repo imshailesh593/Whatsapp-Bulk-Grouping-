@@ -1,15 +1,5 @@
-# student and client data - never commit
-*.csv
-*.xlsx
-*.xlsm
-*.txt
-*.vcf
-*.png
-
-# build output
 build/
 dist/
 *.spec
-*.log
 __pycache__/
-*.pyc
+*.log

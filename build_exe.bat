@@ -1,6 +1,7 @@
 @echo off
+rem Builds dist\MavericPulse.exe
 cd /d "%~dp0"
-python -m pip install pyinstaller playwright openpyxl || exit /b 1
-python -m PyInstaller --noconfirm --onefile --windowed --name WhatsAppGroupAdder --collect-all playwright app.py || exit /b 1
+python -m PyInstaller --noconfirm --clean --onefile --windowed --name MavericPulse --collect-all playwright --hidden-import openpyxl --add-data "web;web" app.py
+if errorlevel 1 exit /b 1
 echo.
-echo Built: %~dp0dist\WhatsAppGroupAdder.exe
+echo Built: %~dp0dist\MavericPulse.exe

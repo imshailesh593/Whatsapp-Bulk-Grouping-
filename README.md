@@ -1,126 +1,67 @@
-# WhatsApp Group Adder
+# Maveric Pulse
 
-A Windows app that adds contacts from a file to WhatsApp groups through WhatsApp Web.
+Plans WhatsApp channel posts, writes drafts with Claude or Gemini from your own library, and reminds you to publish. It can put a post into your channel's message box in WhatsApp Web, but it **never presses Send**: you check it and send it yourself.
 
-## Before you use it
+**Risk to know about:** filling WhatsApp Web from an app is automation, which WhatsApp's rules do not allow. The account could be restricted or banned. **Copy text** and pasting by hand avoids that.
 
-- **Ban risk.** WhatsApp's terms do not allow automation. Bulk adding can get your number restricted or banned. Pacing lowers the risk but does not remove it.
-- **Consent.** Add only people who have agreed. Group members can see each other's numbers. For minors, get a parent's consent.
-- **Consider alternatives.** For one-way updates, a WhatsApp Channel or Community with a join link needs no bulk adding.
-- **Maturity.** WhatsApp Web changes its page from time to time. Login and the search-only trial run have worked on the real site. Adding members and creating groups have not yet been confirmed there, so test with a few numbers first.
+## First-time setup
 
-## Requirements
+1. **Settings**: check the channel name (exactly as WhatsApp shows it), add your channel link, choose Claude or Gemini, and paste that provider's API key.
+   - Claude key: <https://platform.claude.com> (API use is billed separately from a claude.ai subscription).
+   - Gemini key: <https://aistudio.google.com>. On the free tier Google may use and review what you send.
+2. **Library**: add your material.
+   - **Add images or videos...** imports many flyers, banners and videos at once.
+   - **New offer, code or link** for offers, referral codes, links and **Business info** (your services and contact details, included in every AI draft).
+   - Set **Valid till** on offers. Expired items are hidden from the AI, and posts using them cannot be scheduled or copied.
 
-- Windows 10 or 11, 64-bit
-- Google Chrome or Microsoft Edge
-- A phone with WhatsApp, to scan the QR code
+## Contacts and groups
 
-## Install
+1. **Contacts > Import contacts**: Excel, CSV, text or phone (.vcf) files. Only 10-digit Indian mobile numbers are accepted, and skipped rows are listed. Tick the box if these people have already agreed to join.
+2. **Log in to WhatsApp** and scan the QR code once.
+3. If WhatsApp cannot find numbers, select them, click **Save for phone (.vcf)** and import that file on your phone first.
+4. Search or filter, select people and click **Add to group**.
+   - **Split into numbered groups** fills Name 1, Name 2... with the number of people you set, and creates missing groups.
+   - **Most in this run** limits one run. Do a **Trial run** first.
+   - Only **Agreed** contacts are added, up to 30 a day. Run it again another day to continue.
+5. **Put channel invite into this group**, check it and press **Send**.
+6. **Invite one by one**: for sending the link personally, using WhatsApp's own `wa.me` chat link.
+7. If someone asks you to stop, mark **Do not contact**.
 
-Run `WhatsAppGroupAdder_Setup_<version>.exe`. It installs for the current user, with no admin password. Python is not needed.
+**Open reports folder** shows `group_report.csv` (what happened to each number) and, after a failed run, `error.png`.
 
-The installer is not included in this repository; see [Build](#build). It is unsigned, so Windows may show "Windows protected your PC". If you trust where the file came from, click **More info**, then **Run anyway**.
+Group members can see each other's numbers. Adding people from an app is automation, which WhatsApp's rules do not allow, even when they agreed.
 
-## Prepare your contacts
-
-Supported files: `.xlsx`, `.xlsm`, `.csv`, `.txt` and `.vcf`.
-
-For Excel or CSV, use a column for the number and, optionally, one for the name:
-
-| Name | Mobile Number |
-|---|---|
-| Test Student | 9876543210 |
-
-A text file can hold one number per line. The app accepts Indian mobile numbers, with or without `+91`. Duplicates are removed and rejected rows are listed.
-
-WhatsApp usually finds only **saved contacts**. If the numbers are not on the phone yet, load the file, tick the people, click **Save phone contacts (.vcf)...**, import that file on the phone and wait for WhatsApp to sync.
-
-### Exporting contacts from an iPhone
-
-1. Turn on Contacts under **Settings > your name > iCloud**.
-2. Open [icloud.com/contacts](https://www.icloud.com/contacts) on a computer.
-3. Select the contacts and choose **Export vCard**.
+Contacts are saved in `Documents\Maveric Pulse\contacts.json` and are never sent to the AI. They are personal data: do not share or commit that folder.
 
 ## Use
 
-1. Click **Log in to WhatsApp** and scan the QR code (on the phone: **Linked devices**). The login is remembered.
-2. Click **Load contacts file...**.
-3. Tick people. To narrow the list, type in **Show names containing**, then click **Select shown**. Ticked people stay ticked when the filter changes. **Clear** unticks everyone.
-4. Enter the **Group name** exactly. You need permission to add members to it.
-5. Leave **Trial run** ticked and click **Add to group**. This searches only and adds nobody.
-6. Untick **Trial run** and click **Add to group** again to add them.
+1. Click **Fill next 7 days** (Mon, Tue, Thu, Fri, Sat).
+2. Open a draft, click **Write with AI**, choose the library items and click **Write the draft**.
+3. Read it. Check every price, date, code and link against the original, edit, then **Schedule reminder**.
+4. Keep the app open (minimised is fine). A pop-up appears when a post is due.
+5. Click **Put into WhatsApp**. A Chrome or Edge window opens on your channel with the text and image filled in. The first time, scan the QR code with your phone.
+6. Check it there and press **Send**.
+7. Back in the app, click **Mark as posted**.
 
-Do not click in the browser window while it is working. **Stop** takes effect after the current batch.
+If the app cannot find the channel, open it yourself in that window and click **Put into WhatsApp** again. The text is also copied, so Ctrl+V always works.
 
-### Splitting a long list into several groups
+Tick **Contains a referral link** on any post with a referral link, so the disclosure line is added. AI drafts made from a referral item are ticked for you.
 
-Tick **Split into numbered groups** and set **Students per group** (default 1000, maximum 1023).
+## What is sent to the AI
 
-With the group name `Batch 2026`, the app fills `Batch 2026 1`, then `Batch 2026 2`, and so on, creating groups that do not exist.
+Only the library items you choose (plus Business info), up to 4 of their images, and your instruction. Videos are not sent, so describe them in **Details**. Never put contact lists or other personal data in the library.
 
-- A group is created only when at least one of its contacts is found.
-- A trial run does not test the final group creation steps.
-- Only members recorded in the report count towards the limit. If a group already has other members, set a lower number.
-- The app does not change group settings. Set "only admins can send messages" yourself if you need it.
+## Where things are saved
 
-### Pacing
+Everything is in `Documents\Maveric Pulse`: `posts.json`, `library.json`, the `library` folder (copies of your media) and `keys.dat` (API keys, encrypted for your Windows account). Back up that folder.
 
-**Max per run** is 30 by default. People are added 5 at a time, with at least a minute between batches. Run it again later to continue. These values are cautious guesses, not published WhatsApp limits.
+The WhatsApp Web login is kept separately in `%LOCALAPPDATA%\MavericPulse\browser`. To remove it, log out the linked device on your phone.
 
-## Reports
-
-Results are saved to `Documents\WhatsApp Group Adder\report.csv`. **Open reports folder** takes you there.
-
-| Status | Meaning |
-|---|---|
-| `added` | Checked after adding: they are in the group |
-| `already_member` | They were already in the group |
-| `dry_run_found` | Found during a trial run; not added |
-| `not_found` | Not found: not saved, not synced or not on WhatsApp |
-| `several_matches` | The search matched more than one contact, so none was picked |
-| `not_confirmed_check_group` | Check the group; they may need an invite link |
-
-People recorded as `added` or `already_member` are skipped next time. Keep the report: without it the app forgets who is where. Close it in Excel while the app is running.
-
-## Troubleshooting
-
-| Problem | What to do |
-|---|---|
-| Many `not_found` | Check the contacts are saved on the phone and synced |
-| The browser does not start | Close other copies of the app, and check Chrome or Edge is installed |
-| `Stopped: ...` | Look at `error.png` in the reports folder. If a button or box was not found, update `SEL` at the top of `add_to_group.py` |
-
-`error.png` and reports contain names and numbers. Blur or remove them before sharing.
-
-## Uninstall
-
-Uninstall from Windows **Settings > Apps**. It asks whether to remove the saved WhatsApp login. Reports are kept. On a shared computer, also remove the device under **Linked devices** on the phone.
-
-## Run from source
-
-Requires Python (tested with 3.12).
+## Run or build
 
 ```
-pip install playwright openpyxl
-python app.py
+pip install -r requirements.txt
+python app.py      (Windows 11 with Chrome or Edge)
+build_exe.bat      (needs: pip install pyinstaller)
+.uild_installer.ps1   (also needs Inno Setup 6)
 ```
-
-There is also a command line version, which adds to existing groups only (no splitting or group creation). It saves `report.csv` in the current folder.
-
-```
-python add_to_group.py students.xlsx --vcf students.vcf
-python add_to_group.py students.xlsx --group "Batch A" --dry-run
-python add_to_group.py students.xlsx --group "Batch A"
-```
-
-Run `python add_to_group.py --help` for all options.
-
-## Build
-
-Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run in PowerShell:
-
-```
-.\build_installer.ps1 -Version 1.0.0
-```
-
-This creates the app and the installer in `dist\`. To build only the app, run `build_exe.bat`.
