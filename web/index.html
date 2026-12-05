@@ -578,6 +578,36 @@ function contactsView() {
 }
 
 // ---------- settings ----------
+let offered = "", updating = false;
+async function checkUpdate(asked) {
+  const r = asked ? await call("check_update") : await window.pywebview.api.check_update();
+  if (!r || !r.ok) return;      // automatic checks stay quiet when offline
+  if (!r.update) {
+    if (asked) toast("You have the latest version.");
+    return;
+  }
+  if (updating || (!asked && (offered === r.update.version || document.querySelector(".shade")))) return;
+  offered = r.update.version;
+  const now = button("Update now", async () => {
+    if (!mayDiscard()) return;
+    updating = true;
+    now.disabled = true;
+    now.textContent = "Downloading...";
+    if (await call("install_update")) {
+      now.textContent = "Installing. The app will restart.";
+      return;
+    }
+    updating = false;
+    now.disabled = false;
+    now.textContent = "Update now";
+  }, "primary");
+  const shade = modal("Update available",
+    el("div", {}, `Version ${r.update.version} is ready. You have ${S.version}.`),
+    el("div", {className: "logbox"}, r.update.notes),
+    el("div", {className: "muted"}, "Your posts, contacts, library and keys are kept."),
+    el("div", {className: "actions"}, now, button("Later", () => shade.remove())));
+}
+
 function settingsView() {
   const v = S.settings, c = S.choices;
   const inputs = {
@@ -610,7 +640,9 @@ function settingsView() {
       }, "primary"),
       button("Remove saved keys", async () => {
         if (confirm("Remove the saved API keys from this PC?") && await call("forget_keys")) { await reload(); render(); }
-      }, "danger")));
+      }, "danger")),
+    el("div", {className: "actions"}, el("span", {className: "muted"}, `Version ${S.version}`),
+      button("Check for updates", () => checkUpdate(true))));
 }
 
 // ---------- shell ----------
@@ -687,6 +719,8 @@ async function start() {
   open(null);
   setTimeout(remind, 1500);
   setInterval(remind, 30000);
+  setTimeout(() => checkUpdate(false), 4000);
+  setInterval(() => checkUpdate(false), 4 * 3600 * 1000);
 }
 window.addEventListener("pywebviewready", start);
 </script>

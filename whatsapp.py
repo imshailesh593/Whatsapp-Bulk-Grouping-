@@ -57,6 +57,9 @@ class WhatsApp:
 
         self._submit(work)
 
+    def close(self):
+        self._submit(self._close)
+
     def _submit(self, work):
         done, result = threading.Event(), []
         self.jobs.put((work, done, result))

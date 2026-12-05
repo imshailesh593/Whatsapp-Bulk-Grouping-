@@ -17,7 +17,9 @@ import groups
 import keys
 import library
 import planner
+import updater
 import whatsapp
+from version import VERSION
 
 
 GROUP_DELAY = 60      # seconds to wait between two groups
@@ -33,7 +35,7 @@ def api(method):
     def call(self, *args):
         try:
             return {"ok": True, **(method(self, *args) or {})}
-        except (Refused, ai.AIError, whatsapp.WhatsAppError) as exc:
+        except (Refused, ai.AIError, whatsapp.WhatsAppError, updater.UpdateError) as exc:
             return {"ok": False, "error": str(exc)}
         except Exception as exc:      # the page must always get an answer
             return {"ok": False, "error": f"Something went wrong: {exc}"}
@@ -96,6 +98,7 @@ class Backend:
                             "languages": ai.LANGUAGES, "providers": ai.PROVIDERS,
                             "claude_models": ai.CLAUDE_MODELS, "gemini_models": ai.GEMINI_MODELS,
                             "max_images": ai.MAX_IMAGES},
+                "version": VERSION,
                 "tomorrow": (dt.date.today() + dt.timedelta(days=1)).isoformat(),
             }
 
@@ -531,6 +534,28 @@ class Backend:
                 "referral": any(i["referral"] for i in items),
                 "image": media, "media_name": os.path.basename(media),
                 "warnings": library.check_draft(text, items, [settings["channel_link"]])}
+
+    # ---------- updates ----------
+    @api
+    def check_update(self):
+        found = updater.check()
+        return {"update": {"version": found["version"], "notes": found["notes"]} if found else None}
+
+    @api
+    def install_update(self):
+        if self._job["running"]:
+            raise Refused("People are being added. Wait for that to finish, or stop it, then update.")
+        found = updater.check()
+        if not found:
+            raise Refused("You already have the latest version.")
+        updater.install(updater.download(found))
+        threading.Timer(1.0, self._quit).start()      # let the page get its answer first
+
+    def _quit(self):
+        if self._wa:
+            self._wa.close()
+        self._window.confirm_close = False
+        self._window.destroy()
 
     # ---------- settings ----------
     @api

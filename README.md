@@ -57,6 +57,14 @@ Everything is in `Documents\Maveric Pulse`: `posts.json`, `library.json`, the `l
 
 The WhatsApp Web login is kept separately in `%LOCALAPPDATA%\MavericPulse\browser`. To remove it, log out the linked device on your phone.
 
+## Updates
+
+The app checks this repository's latest GitHub release when it opens and every 4 hours, and offers **Update now** when there is a newer version (also under **Settings > Check for updates**). It installs only if the release's `stable.json` is signed with the publisher's key and the installer matches its checksum.
+
+To publish an update: raise `VERSION` in `version.py`, commit and push, run `.\build_installer.ps1`, then `python release.py "What changed"`.
+
+The signing key is `%USERPROFILE%\.maveric_pulse\update_private.pem`. Back it up somewhere private. If it is lost, installed copies cannot be updated and must be reinstalled; if someone else gets it **and** access to the GitHub account, they could push software to your users.
+
 ## Run or build
 
 ```

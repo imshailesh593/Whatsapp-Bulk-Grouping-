@@ -4,3 +4,4 @@ google-genai
 pillow
 playwright
 pywebview
+cryptography
