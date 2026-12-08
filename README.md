@@ -47,6 +47,13 @@ If the app cannot find the channel, open it yourself in that window and click **
 
 Tick **Contains a referral link** on any post with a referral link, so the disclosure line is added. AI drafts made from a referral item are ticked for you.
 
+## Community and repeating posts
+
+- **Community:** add its name in Settings, then choose **Post to**: Channel, Community, or both. With both, there is one button for each, and you press Send each time. The community and channel need different names.
+- **Repeat:** every day, week or month. When you click **Mark as posted**, the next copy is scheduled. If its offer will have expired or it still has blanks, it is saved as a draft and the app says why. Deleting the waiting copy stops the series.
+
+Nothing is ever sent automatically.
+
 ## What is sent to the AI
 
 Only the library items you choose (plus Business info), up to 4 of their images, and your instruction. Videos are not sent, so describe them in **Details**. Never put contact lists or other personal data in the library.

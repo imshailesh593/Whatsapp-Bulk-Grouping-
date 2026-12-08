@@ -1,4 +1,5 @@
 """Content calendar logic for Maveric Pulse. No GUI and no sending: you post yourself."""
+import calendar
 import datetime as dt
 import json
 import os
@@ -6,6 +7,10 @@ import re
 import uuid
 
 DRAFT, READY, POSTED = "Draft", "Ready", "Posted"
+ONCE, DAILY, WEEKLY, MONTHLY = "Does not repeat", "Every day", "Every week", "Every month"
+REPEATS = [ONCE, DAILY, WEEKLY, MONTHLY]
+CHANNEL, COMMUNITY, BOTH = "Channel", "Community", "Channel and community"
+TARGETS = [CHANNEL, COMMUNITY, BOTH]
 
 # weekday (Monday = 0) -> (category, starter text with [blanks] to fill in)
 WEEKLY_PLAN = {
@@ -20,6 +25,7 @@ CATEGORIES = [name for name, _ in WEEKLY_PLAN.values()]
 DEFAULT_SETTINGS = {
     "channel_name": "Maveric Pulse",
     "channel_link": "",
+    "community_name": "",
     "invite": ("Hi {name}, I've started *Maveric Pulse*, a WhatsApp channel with tech updates, useful tips "
                "and offers from Maveric Infotech. Follow it here: {link}\n"
                "Your number stays hidden from other followers.\n\n"
@@ -35,12 +41,27 @@ DEFAULT_SETTINGS = {
 
 def new_post(date, time, category=CATEGORIES[0], text="", referral=False, image=""):
     return {"id": uuid.uuid4().hex, "date": date, "time": time, "category": category,
-            "text": text, "referral": referral, "image": image, "status": DRAFT}
+            "text": text, "referral": referral, "image": image, "status": DRAFT,
+            "to": CHANNEL, "repeat": ONCE}
 
 
 def when(post):
     """Date and time of a post; raises ValueError if either is badly typed."""
     return dt.datetime.strptime(f"{post['date']} {post['time']}", "%Y-%m-%d %H:%M")
+
+
+def next_date(post, today):
+    """The next day a repeating post is due, always after today. Missed days are not piled up."""
+    day = dt.date.fromisoformat(post["date"])
+    anchor = post.get("anchor") or day.day      # "the 31st" stays the 31st after a short month
+    while True:
+        if post["repeat"] == MONTHLY:
+            year, month = (day.year + 1, 1) if day.month == 12 else (day.year, day.month + 1)
+            day = dt.date(year, month, min(anchor, calendar.monthrange(year, month)[1]))
+        else:
+            day += dt.timedelta(days=1 if post["repeat"] == DAILY else 7)
+        if day > today:
+            return day
 
 
 def blanks(text):

@@ -76,7 +76,8 @@ class Backend:
     # ---------- reading ----------
     def _post_view(self, post):
         overdue = post["status"] != planner.POSTED and planner.when(post) < dt.datetime.now()
-        return {**post, "overdue": overdue, "media_name": os.path.basename(post["image"])}
+        return {"to": planner.CHANNEL, "repeat": planner.ONCE, **post, "overdue": overdue,
+                "media_name": os.path.basename(post["image"])}
 
     def _item_view(self, item):
         return {**item, "expired": library.expired(item, dt.date.today())}
@@ -95,6 +96,7 @@ class Backend:
                 "limits": {"add": contacts.ADD_LIMIT, "invite": contacts.INVITE_LIMIT},
                 "has_key": {name: bool(saved.get(name)) for name in ai.PROVIDERS},
                 "choices": {"categories": planner.CATEGORIES, "kinds": library.KINDS,
+                            "targets": planner.TARGETS, "repeats": planner.REPEATS,
                             "languages": ai.LANGUAGES, "providers": ai.PROVIDERS,
                             "claude_models": ai.CLAUDE_MODELS, "gemini_models": ai.GEMINI_MODELS,
                             "max_images": ai.MAX_IMAGES},
@@ -138,17 +140,40 @@ class Backend:
         except ValueError as exc:
             raise Refused("Choose a date and a time.") from exc
         post["status"], post["items"] = status, list(data.get("items", []))
+        post["to"], post["repeat"] = data.get("to", planner.CHANNEL), data.get("repeat", planner.ONCE)
+        if post["to"] not in planner.TARGETS or post["repeat"] not in planner.REPEATS:
+            raise Refused("Choose where to post and how often.")
         if status == planner.READY:
             self._check_ready(post["text"], post["items"], planner.when(post).date())
         with self._lock:
             old = self._find(data.get("id"))
+            same_day = old and old["date"] == post["date"]
+            post["anchor"] = (same_day and old.get("anchor")) or planner.when(post).day
+            following, note = None, ""
+            if status == planner.POSTED and post["repeat"] != planner.ONCE:
+                following, note = self._repeat(post)
+                post["repeat"] = planner.ONCE      # the series carries on in the new copy only
             if old:
                 post["id"] = old["id"]
                 old.update(post)
             else:
                 self._store.posts.append(post)
+            if following:
+                self._store.posts.append(following)
             self._store.save()
-        return {"id": post["id"]}
+        return {"id": post["id"], "next": following["date"] if following else "", "note": note}
+
+    def _repeat(self, post):
+        """The next copy of a repeating post; a draft, with the reason, if it cannot be scheduled."""
+        day = planner.next_date(post, dt.date.today())
+        copy = {**post, "id": planner.new_post("", "")["id"], "date": day.isoformat(),
+                "status": planner.READY, "items": list(post["items"])}
+        try:
+            self._check_ready(copy["text"], copy["items"], day)
+        except Refused as exc:
+            copy["status"] = planner.DRAFT
+            return copy, str(exc)
+        return copy, ""
 
     @api
     def delete_post(self, post_id):
@@ -178,19 +203,24 @@ class Backend:
         return {"has_link": bool(self._store.settings["channel_link"])}
 
     @api
-    def send_to_whatsapp(self, data):
+    def send_to_whatsapp(self, data, where="channel"):
         text = self._final(data)
-        channel = self._store.settings["channel_name"].strip()
-        if not channel:
-            raise Refused("Add your channel name in Settings.")
+        community = where == "community"
+        settings = self._store.settings
+        name = settings["community_name" if community else "channel_name"].strip()
+        if not name:
+            raise Refused(f"Add your {'community' if community else 'channel'} name in Settings.")
+        if community and name.casefold() == settings["channel_name"].strip().casefold():
+            raise Refused("The community and the channel have the same name, so the app cannot tell them "
+                          "apart. Use 'Copy text' and paste it into the community yourself.")
         set_clipboard(text)
-        self._fill_chat(channel, text, data.get("image", ""))
+        self._fill_chat(name, text, data.get("image", ""), community)
 
-    def _fill_chat(self, chat, text, media):
+    def _fill_chat(self, chat, text, media, community=False):
         if self._job["running"]:
             raise Refused("People are being added to a group. Wait for that to finish, or stop it.")
         try:
-            self._browser().fill(chat, text, media)
+            self._browser().fill(chat, text, media, *([True] if community else []))
         except whatsapp.WhatsAppError as exc:
             raise Refused(f"{exc}\n\nThe text is on your clipboard, so you can paste it with Ctrl+V.") from exc
 

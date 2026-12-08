@@ -142,8 +142,9 @@ async function reload() { S = await call("state"); }
 
 // ---------- planner ----------
 const blank = () => ({id: null, date: S.tomorrow, time: S.settings.time, category: S.choices.categories[0],
-  text: "", referral: false, image: "", media_name: "", items: [], status: "Draft", warnings: []});
-const snapshot = p => JSON.stringify([p.date, p.time, p.category, p.text, p.referral, p.image]);
+  text: "", referral: false, image: "", media_name: "", items: [], status: "Draft", warnings: [],
+  to: "Channel", repeat: "Does not repeat"});
+const snapshot = p => JSON.stringify([p.date, p.time, p.category, p.text, p.referral, p.image, p.to, p.repeat]);
 const dirty = () => post && snapshot(post) !== clean;
 const mayDiscard = () => !dirty() || confirm("Discard the changes to this post?");
 function open(p) {
@@ -160,15 +161,16 @@ async function save(status) {
   await reload();
   delete snoozed[r.id];
   open(S.posts.find(p => p.id === r.id));
-  return true;
+  return r;
 }
-async function toWhatsApp(btn) {
+async function toWhatsApp(btn, where) {
+  const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = "Opening WhatsApp Web...";
   toast("Opening WhatsApp Web. The first time, scan the QR code with your phone.");
-  const r = await call("send_to_whatsapp", post);
+  const r = await call("send_to_whatsapp", post, where);
   btn.disabled = false;
-  btn.textContent = "Put into WhatsApp";
+  btn.textContent = label;
   if (r) toast("Ready in WhatsApp. Check it there, press Send, then click 'Mark as posted'.");
 }
 
@@ -203,6 +205,9 @@ function plannerView() {
       el("div", {className: "row"}, `${day(p.date)}, ${p.time}`,
         el("span", {className: "chip " + late}, p.overdue ? "Overdue" : p.status)),
       el("b", {}, p.category),
+      p.to !== "Channel" || p.repeat !== "Does not repeat" ? el("div", {className: "snip"},
+        [p.to !== "Channel" ? p.to : "", p.repeat !== "Does not repeat" ? "Repeats " + p.repeat.toLowerCase() : ""]
+          .filter(Boolean).join(". ")) : null,
       el("div", {className: "snip"}, p.text.replace(/\s+/g, " ") || "Empty")));
   }
   if (!S.posts.length) list.append(el("div", {className: "empty"}, "No posts yet. Click 'Fill next 7 days'."));
@@ -213,12 +218,22 @@ function plannerView() {
   };
   const text = on("text", el("textarea", {id: "text", value: post.text, placeholder: "Write the post, or use 'Write with AI'."}));
   const referral = on("referral", el("input", {type: "checkbox", checked: post.referral}), "change", "checked");
-  const wa = button("Put into WhatsApp", () => toWhatsApp(wa), "primary");
+  const put = (label, where) => {
+    const b = button(label, () => toWhatsApp(b, where), "primary");
+    return b;
+  };
+  const wa = post.to === "Community" ? [put("Put into community", "community")]
+    : post.to === "Channel" ? [put("Put into WhatsApp", "channel")]
+    : [put("Put into channel", "channel"), put("Put into community", "community")];
+  const to = select(S.choices.targets, post.to);
+  to.addEventListener("change", () => { post.to = to.value; render(); });
   const editor = el("div", {className: "card editor"}, el("div", {className: "body"},
     el("div", {className: "fields"},
       field("Date", on("date", el("input", {type: "date", value: post.date}), "change")),
       field("Time", on("time", el("input", {type: "time", value: post.time}), "change")),
       field("Type", on("category", select(S.choices.categories, post.category), "change"))),
+    el("div", {className: "fields"}, field("Post to", to),
+      field("Repeat", on("repeat", select(S.choices.repeats, post.repeat), "change"))),
     post.warnings.length ? el("div", {className: "warn"}, el("b", {}, "Check before posting"),
       ...post.warnings.map(w => el("div", {}, w))) : null,
     el("div", {className: "actions"}, button("Write with AI", aiModal)),
@@ -233,11 +248,15 @@ function plannerView() {
       post.image ? button("Remove", () => { post.image = post.media_name = ""; render(); }) : null,
       el("span", {className: "muted"}, post.media_name))),
     el("div", {className: "foot"},
-    el("div", {className: "actions"}, wa,
+    el("div", {className: "actions"}, ...wa,
       button("Copy text", async () => { if (await call("copy_post", post)) toast("Copied."); }),
       button("Mark as posted", async () => {
         if (!post.id) return toast("Save the post first.", true);
-        if (await save("Posted")) toast("Marked as posted.");
+        const r = await save("Posted");
+        if (!r) return;
+        if (!r.next) return toast("Marked as posted.");
+        toast(r.note ? `Marked as posted. The next one (${longDay(r.next)}) is only a draft: ${r.note}`
+                     : `Marked as posted. Next reminder: ${longDay(r.next)}.`, !!r.note);
       })),
     el("div", {className: "actions"},
       button("Save draft", async () => { if (await save("Draft")) toast("Draft saved."); }),
@@ -245,7 +264,8 @@ function plannerView() {
         if (await save("Ready")) toast("Scheduled. Keep the app open to be reminded.");
       }),
       post.id ? button("Delete", async () => {
-        if (!confirm("Delete this post?")) return;
+        if (!confirm(post.repeat === "Does not repeat" ? "Delete this post?"
+                     : "Delete this post? It will also stop repeating.")) return;
         if (await call("delete_post", post.id)) { await reload(); open(null); }
       }, "danger") : null)));
 
@@ -406,6 +426,11 @@ function importModal() {
 
 // one person at a time: the app opens the chat with the message, you press Send in WhatsApp
 function inviteModal() {
+  if (!S.settings.channel_link.trim()) {
+    view = "settings";
+    render();
+    return toast("No invite can be sent yet: add your channel link here and click 'Save settings'.", true);
+  }
   const queue = (picked.size ? chosen() : matching()).filter(c => c.status !== "Do not contact" && !c.invited_on);
   if (!queue.length) return toast("Nobody here is waiting for an invite.", true);
   let at = 0, done = S.invited_today;
@@ -613,6 +638,7 @@ function settingsView() {
   const inputs = {
     channel_name: el("input", {value: v.channel_name}),
     channel_link: el("input", {value: v.channel_link, placeholder: "https://whatsapp.com/channel/..."}),
+    community_name: el("input", {value: v.community_name, placeholder: "Leave blank if you have no community"}),
     invite: el("textarea", {value: v.invite, style: "min-height:130px"}),
     disclosure: el("input", {value: v.disclosure}),
     time: el("input", {type: "time", value: v.time}),
@@ -625,6 +651,7 @@ function settingsView() {
     placeholder: S.has_key[name] ? "Saved. Leave blank to keep it." : "Not set"});
   const claude = secret("Claude"), gemini = secret("Gemini");
   const labels = {channel_name: "Channel name (exactly as in WhatsApp)", channel_link: "Channel link",
+    community_name: "Community name (as WhatsApp shows its announcements chat)",
     invite: "Invite message ({name} and {link} are filled in)", disclosure: "Referral disclosure line", time: "Usual posting time", language: "Usual language",
     provider: "Write drafts with", claude_model: "Claude model", gemini_model: "Gemini model"};
   return el("div", {className: "card form"},

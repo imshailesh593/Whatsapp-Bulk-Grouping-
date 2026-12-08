@@ -1,4 +1,4 @@
-"""Put a post into your channel's message box in WhatsApp Web. You press Send; this never does.
+"""Put a post into your channel's or community's message box in WhatsApp Web. You press Send; this never does.
 
 WhatsApp Web changes its page now and then. If filling stops working, fix SEL here.
 """
@@ -6,6 +6,8 @@ import os
 import queue
 import re
 import threading
+
+import groups
 
 SEL = {
     "logged_in": "#pane-side",
@@ -39,8 +41,8 @@ class WhatsApp:
         self.playwright = self.context = self.page = None
         threading.Thread(target=self._work, daemon=True).start()
 
-    def fill(self, channel, text, media=""):
-        self._submit(lambda: self._fill(channel, text, media))
+    def fill(self, channel, text, media="", community=False):
+        self._submit(lambda: self._fill(channel, text, media, community))
 
     def run(self, job):
         """Run job(page) on a freshly loaded, logged-in WhatsApp Web."""
@@ -133,7 +135,21 @@ class WhatsApp:
         except Exception:
             return False
 
-    def _fill(self, channel, text, media):
+    def _search(self, name):
+        """Find a chat that is further down the list than WhatsApp has drawn."""
+        box = self.page.locator(groups.SEL["chat_search"]).first
+        try:
+            box.click(timeout=1500)
+            box.fill(name)
+            self.page.locator(SEL["logged_in"]).get_by_title(name, exact=True).first.click(timeout=self.wait / 3)
+        except Exception:
+            pass
+        try:
+            box.fill("", timeout=1500)
+        except Exception:
+            pass
+
+    def _fill(self, channel, text, media, community=False):
         if media and not os.path.exists(media):
             raise WhatsAppError("The image or video file has moved. Choose it again.")
         self._open()
@@ -147,22 +163,25 @@ class WhatsApp:
             except Exception:
                 pass
         if not self._on_channel(channel):
+            self._search(channel)
+        if not community and not self._on_channel(channel):
             try:      # best effort; opening the channel by hand works too
                 page.locator(SEL["channels_tab"]).first.click(timeout=self.wait / 3)
                 page.get_by_title(channel, exact=True).or_(
                     page.get_by_text(channel, exact=True)).first.click(timeout=self.wait / 3)
             except Exception:
                 pass
-            if not self._on_channel(channel, self.wait / 3):
-                raise WhatsAppError(f"Could not find the channel '{channel}'. Open it yourself in the "
-                                    "WhatsApp Web window, then click the button again.")
+        kind = "community" if community else "channel"
+        if not self._on_channel(channel, self.wait / 3):
+            raise WhatsAppError(f"Could not find the {kind} '{channel}'. Open it yourself in the "
+                                "WhatsApp Web window, then click the button again.")
 
         box = page.locator(SEL["composer"]).first
         try:
             box.wait_for()
         except Exception as exc:
-            raise WhatsAppError("The channel has no message box. Check that this account is an admin "
-                                "of the channel.") from exc
+            raise WhatsAppError(f"The {kind} has no message box. Check that this account is an admin "
+                                f"of the {kind}.") from exc
         if box.inner_text().strip():
             raise WhatsAppError("The message box already has text in it. Send or clear it first.")
 
